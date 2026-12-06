@@ -9,7 +9,7 @@ app.use(express.json());
 app.get('/', (req, res) => {
     res.json({ 
         status: "success", 
-        message: "AniXpapi is running successfully!",
+        message: "AniXpapi Anichin is running successfully!",
         endpoints: [
             "/api/anime/latest",
             "/api/anime/list",
@@ -18,18 +18,20 @@ app.get('/', (req, res) => {
     });
 });
 
-// Endpoint: Anime Terbaru
+// Endpoint: Donghua/Anime Terbaru dari Anichin
 app.get('/api/anime/latest', async (req, res) => {
     let browser;
     try {
-        browser = await chromium.launch({ headless: true });
+        browser = await chromium.launch({ 
+            headless: true,
+            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+        });
         const context = await browser.newContext({
-            userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+            userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
         });
         const page = await context.newPage();
         
-        const pageNum = req.query.page || 1;
-        const targetUrl = pageNum > 1 ? `https://v2.samehadaku.how/anime-terbaru/page/${pageNum}/` : 'https://v2.samehadaku.how/anime-terbaru/';
+        const targetUrl = 'https://anichin.my/';
 
         await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
 
@@ -39,13 +41,8 @@ app.get('/api/anime/latest', async (req, res) => {
                 const text = aTag.innerText ? aTag.innerText.replace(/\s+/g, ' ').trim() : '';
                 const href = aTag.href || '';
                 
-                const isValid = href.includes('/anime/') && 
-                                !href.includes('/genre/') && 
-                                !href.includes('/anime-terbaru') &&
-                                text.length > 2;
-
-                if (text && href && isValid) {
-                    const container = aTag.closest('article, div, li') || aTag;
+                if (text && href && text.length > 2) {
+                    const container = aTag.closest('article, div, li, h3') || aTag;
                     const imgTag = container.querySelector('img');
                     const image = imgTag ? (imgTag.src || imgTag.getAttribute('data-src') || '') : '';
                     
@@ -79,23 +76,27 @@ app.get('/api/anime/latest', async (req, res) => {
     }
 });
 
-// Endpoint: Daftar Anime
+// Endpoint: Daftar Anime/Donghua
 app.get('/api/anime/list', async (req, res) => {
     let browser;
     try {
-        browser = await chromium.launch({ headless: true });
+        browser = await chromium.launch({ 
+            headless: true,
+            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+        });
         const context = await browser.newContext({
-            userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+            userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
         });
         const page = await context.newPage();
-        await page.goto('https://v2.samehadaku.how/daftar-anime-2/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+        const targetUrl = 'https://anichin.my/series/';
+        await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
 
         const animeList = await page.evaluate(() => {
             const items = [];
-            document.querySelectorAll('.anime-list li, .relat li, .lister li, .venz li, article, li').forEach(el => {
+            document.querySelectorAll('article, div, li').forEach(el => {
                 const aTag = el.querySelector('a');
                 const imgTag = el.querySelector('img');
-                if (aTag && aTag.href && aTag.href.includes('/anime/')) {
+                if (aTag && aTag.href) {
                     const title = aTag.innerText.replace(/\s+/g, ' ').trim();
                     const link = aTag.href;
                     const image = imgTag ? (imgTag.src || imgTag.getAttribute('data-src') || '') : '';
@@ -111,7 +112,7 @@ app.get('/api/anime/list', async (req, res) => {
 
         res.json({
             status: "success",
-            source_url: "https://v2.samehadaku.how/daftar-anime-2/",
+            source_url: targetUrl,
             total_items: animeList.length,
             data: animeList
         });
@@ -125,17 +126,21 @@ app.get('/api/anime/list', async (req, res) => {
 app.get('/api/anime/schedule', async (req, res) => {
     let browser;
     try {
-        browser = await chromium.launch({ headless: true });
+        browser = await chromium.launch({ 
+            headless: true,
+            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+        });
         const context = await browser.newContext({
-            userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+            userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
         });
         const page = await context.newPage();
-        await page.goto('https://v2.samehadaku.how/jadwal-rilis/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+        const targetUrl = 'https://anichin.my/schedule/';
+        await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
 
         const scheduleData = await page.evaluate(() => {
             const items = [];
-            document.querySelectorAll('article, .spe, .animelist, .schedule-item, .bixbox, .animepost').forEach(el => {
-                const aTag = el.querySelector('h2 a, h3 a, a');
+            document.querySelectorAll('article, div, li').forEach(el => {
+                const aTag = el.querySelector('a');
                 const imgTag = el.querySelector('img');
                 if (aTag && aTag.href) {
                     const title = aTag.innerText.replace(/\s+/g, ' ').trim();
@@ -154,7 +159,7 @@ app.get('/api/anime/schedule', async (req, res) => {
 
         res.json({
             status: "success",
-            source_url: "https://v2.samehadaku.how/jadwal-rilis/",
+            source_url: targetUrl,
             total_items: scheduleData.length,
             data: scheduleData
         });
